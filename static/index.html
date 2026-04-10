@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Narcoin - Hamster Kombat Clone</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: linear-gradient(135deg, #1e3c2c, #2a4a35);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        .game-container {
+            background: rgba(0,0,0,0.3);
+            border-radius: 40px;
+            padding: 20px;
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+            backdrop-filter: blur(5px);
+        }
+        .balance-card {
+            background: #f5c542;
+            border-radius: 30px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 0 #b8860b;
+        }
+        .balance {
+            font-size: 36px;
+            font-weight: bold;
+            color: #2c1a0a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .energy-bar {
+            background: #2c2c2c;
+            border-radius: 20px;
+            padding: 10px;
+            margin: 10px 0;
+            color: white;
+        }
+        .energy-fill {
+            background: #4caf50;
+            height: 20px;
+            border-radius: 10px;
+            width: 100%;
+            transition: width 0.3s;
+        }
+        .hamster {
+            cursor: pointer;
+            transition: transform 0.1s;
+            margin: 20px 0;
+        }
+        .hamster:active {
+            transform: scale(0.95);
+        }
+        .hamster img {
+            width: 250px;
+            height: 250px;
+            filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+        }
+        .stats {
+            background: rgba(0,0,0,0.5);
+            border-radius: 20px;
+            padding: 10px;
+            color: white;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+        button {
+            background: #f5c542;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-weight: bold;
+            margin: 5px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 14px;
+        }
+        button:active {
+            transform: scale(0.97);
+        }
+        .menu-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .tap-effect {
+            position: fixed;
+            font-size: 28px;
+            font-weight: bold;
+            color: gold;
+            pointer-events: none;
+            animation: floatUp 0.6s ease-out forwards;
+            z-index: 1000;
+        }
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0px) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px) scale(1.5);
+            }
+        }
+        .daily-badge {
+            background: #ff6b6b;
+            border-radius: 20px;
+            padding: 8px;
+            margin-bottom: 10px;
+            color: white;
+            font-weight: bold;
+        }
+        .upgrade-item {
+            background: rgba(0,0,0,0.6);
+            border-radius: 15px;
+            padding: 10px;
+            margin: 8px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1001;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #2a4a35;
+            border-radius: 30px;
+            padding: 20px;
+            max-width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+        }
+        .close-modal {
+            float: right;
+            font-size: 28px;
+            cursor: pointer;
+            color: white;
+        }
+        .referral-link {
+            background: #1e3c2c;
+            padding: 10px;
+            border-radius: 15px;
+            margin: 10px 0;
+            word-break: break-all;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div id="dailyInfo" class="daily-badge"></div>
+    
+    <div class="balance-card">
+        <div class="balance">
+            <span>🪙</span>
+            <span id="balance">0</span>
+        </div>
+    </div>
+    
+    <div class="energy-bar">
+        <div>🔋 Энергия</div>
+        <div class="energy-fill" id="energy-fill" style="width: 100%"></div>
+        <div><span id="current-energy">500</span> / <span id="max-energy">500</span></div>
+    </div>
+
+    <div class="hamster" id="hamster">
+        <img src="https://cdn-icons-png.flaticon.com/512/2545/2545032.png" alt="Хомяк">
+    </div>
+
+    <div class="menu-buttons">
+        <button id="boost-btn">⚡ Восст. энергию (100)</button>
+        <button id="daily-btn">📅 Ежедневная</button>
+        <button id="referral-btn">👥 Рефералы</button>
+        <button id="upgrades-btn">📈 Улучшения</button>
+    </div>
+
+    <div class="stats">
+        📊 Всего накликано: <span id="total-clicks">0</span><br>
+        🤖 Авто-клик: <span id="autoclick-level">0</span> ур. (<span id="autoclick-speed">0</span> монет/сек)<br>
+        👥 Рефералов: <span id="referrals-count">0</span> | 🎁 Заработано: <span id="referral-earnings">0</span>
+    </div>
+</div>
+
+<!-- Модальное окно рефералов -->
+<div id="referralModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeModal('referralModal')">&times;</span>
+        <h2 style="color:white;">👥 Реферальная система</h2>
+        <p style="color:white;">Приглашай друзей и получай 10% от их тапов!</p>
+        <div class="referral-link" id="referralLink">Загрузка...</div>
+        <button onclick="copyReferralLink()">📋 Скопировать ссылку</button>
+        <h3 style="color:white;">Ваши рефералы:</h3>
+        <div id="referralsList">Нет рефералов</div>
+    </div>
+</div>
+
+<!-- Модальное окно улучшений -->
+<div id="upgradesModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeModal('upgradesModal')">&times;</span>
+        <h2 style="color:white;">📈 Улучшения</h2>
+        <div class="upgrade-item">
+            <span>🤖 Авто-кликер ур. <span id="autoclick-level-modal">0</span></span>
+            <button onclick="buyAutoClicker()">Купить за <span id="autoclick-price">100</span> 🪙</button>
+        </div>
+        <div class="upgrade-item">
+            <span>🔋 Макс. энергия +50</span>
+            <button onclick="buyMaxEnergy()">Купить за <span id="energy-price">200</span> 🪙</button>
+        </div>
+        <div class="upgrade-item">
+            <span>💪 Сила тапа +1 монета</span>
+            <button onclick="buyTapPower()">Купить за <span id="tappower-price">500</span> 🪙</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+    let tg = window.Telegram.WebApp;
+    tg.expand();
+    tg.MainButton.hide();
+
+    // Данные игрока
+    let player = {
+        balance: 0,
+        totalClicks: 0,
+        energy: 500,
+        maxEnergy: 500,
+        tapPower: 1,
+        autoclickLevel: 0,
+        referrals: [],
+        referralEarnings: 0,
+        lastDaily: null,
+        dailyStreak: 0
+    };
+
+    let autoclickInterval = null;
+
+    // Загрузка данных
+    function loadData() {
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            let userId = tg.initDataUnsafe.user.id;
+            let saved = localStorage.getItem(`narcoin_${userId}`);
+            if (saved) {
+                let data = JSON.parse(saved);
+                player.balance = data.balance || 0;
+                player.totalClicks = data.totalClicks || 0;
+                player.energy = data.energy !== undefined ? data.energy : 500;
+                player.maxEnergy = data.maxEnergy || 500;
+                player.tapPower = data.tapPower || 1;
+                player.autoclickLevel = data.autoclickLevel || 0;
+                player.referrals = data.referrals || [];
+                player.referralEarnings = data.referralEarnings || 0;
+                player.lastDaily = data.lastDaily || null;
+                player.dailyStreak = data.dailyStreak || 0;
+            }
+            
+            // Обработка реферального ID из URL
+            let urlParams = new URLSearchParams(window.location.search);
+            let refId = urlParams.get('ref');
+            if (refId && refId != userId && !player.referrals.includes(refId)) {
+                player.referrals.push(refId);
+                saveData();
+                tg.showPopup({
+                    title: '🎉 Реферал принят!',
+                    message: 'Спасибо, что пригласили друга!',
+                    buttons: [{type: 'ok'}]
+                });
+            }
+        }
+        updateUI();
+        startAutoclicker();
+        checkDailyReward();
+    }
+
+    // Сохранение
+    function saveData() {
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            let userId = tg.initDataUnsafe.user.id;
+            localStorage.setItem(`narcoin_${userId}`, JSON.stringify({
+                balance: player.balance,
+                totalClicks: player.totalClicks,
+                energy: player.energy,
+                maxEnergy: player.maxEnergy,
+                tapPower: player.tapPower,
+                autoclickLevel: player.autoclickLevel,
+                referrals: player.referrals,
+                referralEarnings: player.referralEarnings,
+                lastDaily: player.lastDaily,
+                dailyStreak: player.dailyStreak
+            }));
+        }
+    }
+
+    // Обновление UI
+    function updateUI() {
+        document.getElementById('balance').innerText = Math.floor(player.balance);
+        document.getElementById('total-clicks').innerText = player.totalClicks;
+        document.getElementById('current-energy').innerText = Math.floor(player.energy);
+        document.getElementById('max-energy').innerText = player.maxEnergy;
+        document.getElementById('autoclick-level').innerText = player.autoclickLevel;
+        document.getElementById('referrals-count').innerText = player.referrals.length;
+        document.getElementById('referral-earnings').innerText = Math.floor(player.referralEarnings);
+        
+        let percent = (player.energy / player.maxEnergy) * 100;
+        document.getElementById('energy-fill').style.width = percent + '%';
+        
+        let autoclickSpeed = player.autoclickLevel;
+        document.getElementById('autoclick-speed').innerText = autoclickSpeed;
+        
+        saveData();
+    }
+
+    // Регенерация энергии
+    function regenEnergy() {
+        if (player.energy < player.maxEnergy) {
+            player.energy = Math.min(player.energy + 1, player.maxEnergy);
+            updateUI();
+        }
+    }
+
+    // Эффект тапа
+    function showTapEffect(x, y, value) {
+        let div = document.createElement('div');
+        div.className = 'tap-effect';
+        div.innerText = `+${value} 🪙`;
+        div.style.left = (x - 20) + 'px';
+        div.style.top = (y - 20) + 'px';
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 600);
+    }
+
+    // Тап по хомяку
+    function tapHamster(event) {
+        if (player.energy <= 0) {
+            tg.showPopup({
+                title: '😴 Нет энергии!',
+                message: 'Подожди немного, энергия восстановится.',
+                buttons: [{type: 'ok'}]
+            });
+            return;
+        }
+
+        let rect = event.target.closest('.hamster').getBoundingClientRect();
+        let x = rect.left + rect.width / 2;
+        let y = rect.top + rect.height / 2;
+
+        let earnings = player.tapPower;
+        player.energy -= 1;
+        player.balance += earnings;
+        player.totalClicks += earnings;
+        
+        updateUI();
+        showTapEffect(x, y, earnings);
+        tg.HapticFeedback.impactOccurred('light');
+    }
+
+    // Буст энергии
+    function boostEnergy() {
+        let cost = 100;
+        if (player.balance >= cost) {
+            player.balance -= cost;
+            player.energy = player.maxEnergy;
+            updateUI();
+            tg.showPopup({
+                title: '⚡ Энергия восстановлена!',
+                buttons: [{type: 'ok'}]
+            });
+        } else {
+            tg.showPopup({
+                title: '❌ Не хватает монет',
+                message: `Нужно ${cost} монет`,
+                buttons: [{type: 'ok'}]
+            });
+        }
+    }
+
+    // Авто-кликер
+    function startAutoclicker() {
+        if (autoclickInterval) clearInterval(autoclickInterval);
+        autoclickInterval = setInterval(() => {
+            if (player.autoclickLevel > 0 && player.energy > 0) {
+                let clicks = Math.min(player.autoclickLevel, player.energy);
+                let earnings = clicks * player.tapPower;
+                player.energy -= clicks;
+                player.balance += earnings;
+                player.totalClicks += earnings;
+                updateUI();
+            }
+        }, 1000);
+    }
+
+    // Покупка авто-кликера
+    function buyAutoClicker() {
+        let cost = 100 * (player.autoclickLevel + 1);
+        if (player.balance >= cost) {
+            player.balance -= cost;
+            player.autoclickLevel++;
+            updateUI();
+            tg.showPopup({
+                title: '🤖 Авто-кликер улучшен!',
+                message: `Уровень ${player.autoclickLevel} | +${player.autoclickLevel} монет/сек`,
+                buttons: [{type: 'ok'}]
+            });
+        } else {
+            tg.showPopup({
+                title: '❌ Не хватает монет',
+                message: `Нужно ${cost} монет`,
+                buttons: [{type: 'ok'}]
+            });
+        }
+    }
+
+    // Покупка макс. энергии
+    function buyMaxEnergy() {
+        let cost = 200;
+        if (player.balance >= cost) {
+            player.balance -= cost;
+            player.maxEnergy += 50;
+            updateUI();
+            tg.showPopup({
+                title: '🔋 Макс. энергия +50!',
+                message: `Теперь ${player.maxEnergy}`,
+                buttons: [{type: 'ok'}]
+            });
+        } else {
+            tg.showPopup({
+                title: '❌ Не хватает монет',
+                message: `Нужно ${cost} монет`,
+                buttons: [{type: 'ok'}]
+            });
+        }
+    }
+
+    // Покупка силы тапа
+    function buyTapPower() {
+        let cost = 500;
+        if (player.balance >= cost) {
+            player.balance -= cost;
+            player.tapPower++;
+            updateUI();
+            tg.showPopup({
+                title: '💪 Сила тапа +1!',
+                message: `Теперь +${player.tapPower} за тап`,
+                buttons: [{type: 'ok'}]
+            });
+        } else {
+            tg.showPopup({
+                title: '❌ Не хватает монет',
+                message: `Нужно ${cost} монет`,
+                buttons: [{type: 'ok'}]
+            });
+        }
+    }
+
+    // Ежедневная награда
+    function checkDailyReward() {
+        let today = new Date().toDateString();
+        if (player.lastDaily === today) {
+            document.getElementById('dailyInfo').innerHTML = `✅ Ежедневная награда уже получена! Серия: ${player.dailyStreak} дней`;
+            return;
+        }
+        
+        let reward = [100, 200, 300, 500, 700, 1000, 1500];
+        let streak = player.lastDaily ? 
+            (new Date(player.lastDaily).getDate() + 1 === new Date().getDate() ? player.dailyStreak + 1 : 1) : 1;
+        streak = Math.min(streak, 7);
+        
+        let bonus = reward[streak - 1];
+        document.getElementById('dailyInfo').innerHTML = `🎁 Ежедневная награда: ${bonus} 🪙 (Серия: ${streak}/7) <button onclick="claimDaily()">Забрать</button>`;
+    }
+
+    function claimDaily() {
+        let today = new Date().toDateString();
+        if (player.lastDaily === today) return;
+        
+        let reward = [100, 200, 300, 500, 700, 1000, 1500];
+        let streak = player.lastDaily ? 
+            (new Date(player.lastDaily).getDate() + 1 === new Date().getDate() ? player.dailyStreak + 1 : 1) : 1;
+        streak = Math.min(streak, 7);
+        
+        let bonus = reward[streak - 1];
+        player.balance += bonus;
+        player.lastDaily = today;
+        player.dailyStreak = streak;
+        updateUI();
+        
+        tg.showPopup({
+            title: '🎁 Ежедневная награда!',
+            message: `+${bonus} монет!\nСерия: ${streak}/7`,
+            buttons: [{type: 'ok'}]
+        });
+        
+        document.getElementById('dailyInfo').innerHTML = `✅ Ежедневная награда получена! Серия: ${streak} дней`;
+    }
+
+    // Реферальная ссылка
+    function getReferralLink() {
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            let userId = tg.initDataUnsafe.user.id;
+            let botName = "YOUR_BOT_USERNAME"; // Замени на username бота
+            return `https://t.me/${botName}?start=ref_${userId}`;
+        }
+        return "";
+    }
+
+    function copyReferralLink() {
+        let link = getReferralLink();
+        navigator.clipboard.writeText(link);
+        tg.showPopup({
+            title: '✅ Скопировано!',
+            message: 'Отправь ссылку друзьям',
+            buttons: [{type: 'ok'}]
+        });
+    }
+
+    function showReferralModal() {
+        let link = getReferralLink();
+        document.getElementById('referralLink').innerText = link;
+        
+        let listHtml = player.referrals.length > 0 ? 
+            player.referrals.map(r => `<div>👤 ${r.substring(0, 8)}...</div>`).join('') : 
+            'Пока нет рефералов';
+        document.getElementById('referralsList').innerHTML = listHtml;
+        
+        document.getElementById('referralModal').style.display = 'flex';
+    }
+
+    function showUpgradesModal() {
+        document.getElementById('autoclick-level-modal').innerText = player.autoclickLevel;
+        document.getElementById('autoclick-price').innerText = 100 * (player.autoclickLevel + 1);
+        document.getElementById('energy-price').innerText = 200;
+        document.getElementById('tappower-price').innerText = 500;
+        document.getElementById('upgradesModal').style.display = 'flex';
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+
+    // Добавляем доход от рефералов (вызывается когда реферал тапает)
+    function addReferralEarnings(amount) {
+        let earnings = amount * 0.1;
+        player.referralEarnings += earnings;
+        player.balance += earnings;
+        updateUI();
+    }
+
+    // Обработчики
+    document.getElementById('hamster').addEventListener('click', tapHamster);
+    document.getElementById('boost-btn').addEventListener('click', boostEnergy);
+    document.getElementById('daily-btn').addEventListener('click', () => checkDailyReward());
+    document.getElementById('referral-btn').addEventListener('click', showReferralModal);
+    document.getElementById('upgrades-btn').addEventListener('click', showUpgradesModal);
+    
+    // Закрытие модалок по клику вне
+    window.onclick = function(event) {
+        if (event.target.classList.contains('modal')) {
+            event.target.style.display = 'none';
+        }
+    }
+
+    setInterval(regenEnergy, 3000);
+    loadData();
+    tg.ready();
+</script>
+</body>
+</html>
